@@ -11,3 +11,4 @@ review.json
 # Secrets and packages
 .env*
 node_modules/
+__pycache__/
