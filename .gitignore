@@ -1,0 +1,13 @@
+# Written by the widget checker
+.new
+.rounds.json
+kept/
+*.svg
+index.html
+preview.json
+start.js
+review.json
+
+# Secrets and packages
+.env*
+node_modules/
