@@ -1,5 +1,5 @@
 // German B2 vocabulary: a word with its article on a tag, the English, 1 example sentence, and Next word.
-// A widget cannot play sound: the tag, with a speaker on it, opens the word and its sentence in Google Translate, which reads them aloud.
+// A widget cannot play sound: the tag, with a speaker on it, opens a recording of the word and its sentence, which plays in the browser.
 const M = Modifier, P = ColorProvider, { Normal, Medium, SemiBold, Bold } = FontWeight;
 const K = { ground: P("#6B2AA0", "#451B69"), ink: P("#FFFFFF", "#FFFFFF"), soft: P("#DED0EA", "#CBC0D5"), box: P("#571F84", "#331150"), accent: P("#FFC9E1", "#FFC9E1"), onAccent: P("#451B69", "#451B69"), track: P("#844EB0", "#6E4D8A"), paper: P("#FFFFFF", "#EDEDED"), mate: P("#F3D350", "#F3D350"), mate2: P("#A5DDFE", "#A5DDFE") };
 const TAGS = { der: K.mate2, die: K.accent, das: K.mate };   // a verb, adj or adv has K.paper
@@ -117,9 +117,11 @@ const mid = { verticalAlignment: Alignment.CenterVertically };
 const say = (text, size, weight, color, m = M, more) => Text(String(text), m, { fontSize: size, fontWeight: weight, color, letterSpacing: 0, maxLines: 1, overflow: TextOverflow.Ellipsis, ...(more?.maxLines > 1 && size < 20 ? { lineHeight: size * 1.3 } : {}), ...more });
 const pill = (text, onClick, fill, ink, m = M, high = 40) => Button(m.height(high), { onClick, shape: CircleShape, colors: ButtonDefaults.buttonColors({ containerColor: fill, contentColor: ink }), contentPadding: PaddingValues({ horizontal: 12 }) }, say(text, 15, SemiBold));
 const disc = (icon, says, onClick, fill, ink, size) => FilledIconButton(M.size(size), { onClick, colors: IconButtonDefaults.filledIconButtonColors({ containerColor: fill, contentColor: ink }) }, Icon(icon, M.size(20), { bold: true, contentDescription: says }));
-const listenUrl = w => "https://translate.google.com/?sl=de&tl=en&op=translate&text=" + encodeURIComponent((TAGS[w[0]] ? w[0] + " " : "") + w[1] + ". " + w[3]);
+// The recordings of audio/ (made by tools/make_audio.py), at 1 commit: after new audio, put the new commit here.
+const AUDIO = "https://cdn.jsdelivr.net/gh/chfaizanali2001-a11y/german-b2-vocab-phone-widget@1ac1cc0/audio/", ASCII = { ä: "ae", ö: "oe", ü: "ue", ß: "ss" };
+const audioUrl = w => AUDIO + w[1].toLowerCase().replace(/[äöüß]/g, c => ASCII[c]) + ".mp3";
 const tag = (w, wide, high, size) => { const parts = [say(w[0], size, Bold, K.onAccent), Icon("speaker", M.size(high > 40 ? 20 : 16), { tint: K.onAccent, bold: true, contentDescription: "Listen to " + w[1] })];
-  return Box(M.size(wide, high).background(TAGS[w[0]] ?? K.paper, RoundedCornerShape(12)).clickable(openUrl(listenUrl(w))), { contentAlignment: Alignment.Center }, high > 40 ? Column({ horizontalAlignment: Alignment.CenterHorizontally }, parts) : Row({ ...mid, horizontalArrangement: Arrangement.spacedBy(3) }, parts)); };
+  return Box(M.size(wide, high).background(TAGS[w[0]] ?? K.paper, RoundedCornerShape(12)).clickable(openUrl(audioUrl(w))), { contentAlignment: Alignment.Center }, high > 40 ? Column({ horizontalAlignment: Alignment.CenterHorizontally }, parts) : Row({ ...mid, horizontalArrangement: Arrangement.spacedBy(3) }, parts)); };
 const linesOf = (text, size, room) => Math.ceil(text.length * 0.56 * size / room + 0.1);
 const wordSize = (word, room, most) => [34, 28, 20, 17, 15].find(s => s <= most && word.length * 0.64 * s <= room) ?? 13;
 
