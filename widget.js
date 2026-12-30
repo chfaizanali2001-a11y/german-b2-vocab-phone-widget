@@ -1,4 +1,5 @@
 // German B2 vocabulary: a word with its article on a tag, the English, 1 example sentence, and Next word.
+// A widget cannot play sound: the tag, with a speaker on it, opens the word and its sentence in Google Translate, which reads them aloud.
 const M = Modifier, P = ColorProvider, { Normal, Medium, SemiBold, Bold } = FontWeight;
 const K = { ground: P("#6B2AA0", "#451B69"), ink: P("#FFFFFF", "#FFFFFF"), soft: P("#DED0EA", "#CBC0D5"), box: P("#571F84", "#331150"), accent: P("#FFC9E1", "#FFC9E1"), onAccent: P("#451B69", "#451B69"), track: P("#844EB0", "#6E4D8A"), paper: P("#FFFFFF", "#EDEDED"), mate: P("#F3D350", "#F3D350"), mate2: P("#A5DDFE", "#A5DDFE") };
 const TAGS = { der: K.mate2, die: K.accent, das: K.mate };   // a verb, adj or adv has K.paper
@@ -112,13 +113,15 @@ const placeOf = ctx => (dayNow(ctx) + ctx.state.skip) % N;                      
 const wordAt = place => WORDS[((place + N) % N) * 37 % N];                         // nouns, verbs and adjectives mixed. 37 and 100 share no factor
 const midnights = (now, n = 3) => Array.from({ length: n }, (_, i) => { const d = new Date(now); return { at: new Date(d.getFullYear(), d.getMonth(), d.getDate() + i + 1).getTime() + 1000, state: {} }; });
 
+const mid = { verticalAlignment: Alignment.CenterVertically };
 const say = (text, size, weight, color, m = M, more) => Text(String(text), m, { fontSize: size, fontWeight: weight, color, letterSpacing: 0, maxLines: 1, overflow: TextOverflow.Ellipsis, ...(more?.maxLines > 1 && size < 20 ? { lineHeight: size * 1.3 } : {}), ...more });
 const pill = (text, onClick, fill, ink, m = M, high = 40) => Button(m.height(high), { onClick, shape: CircleShape, colors: ButtonDefaults.buttonColors({ containerColor: fill, contentColor: ink }), contentPadding: PaddingValues({ horizontal: 12 }) }, say(text, 15, SemiBold));
 const disc = (icon, says, onClick, fill, ink, size) => FilledIconButton(M.size(size), { onClick, colors: IconButtonDefaults.filledIconButtonColors({ containerColor: fill, contentColor: ink }) }, Icon(icon, M.size(20), { bold: true, contentDescription: says }));
-const tag = (w, wide, high, size) => Box(M.size(wide, high).background(TAGS[w[0]] ?? K.paper, RoundedCornerShape(12)), { contentAlignment: Alignment.Center }, say(w[0], size, Bold, K.onAccent));
+const listenUrl = w => "https://translate.google.com/?sl=de&tl=en&op=translate&text=" + encodeURIComponent((TAGS[w[0]] ? w[0] + " " : "") + w[1] + ". " + w[3]);
+const tag = (w, wide, high, size) => { const parts = [say(w[0], size, Bold, K.onAccent), Icon("speaker", M.size(high > 40 ? 20 : 16), { tint: K.onAccent, bold: true, contentDescription: "Listen to " + w[1] })];
+  return Box(M.size(wide, high).background(TAGS[w[0]] ?? K.paper, RoundedCornerShape(12)).clickable(openUrl(listenUrl(w))), { contentAlignment: Alignment.Center }, high > 40 ? Column({ horizontalAlignment: Alignment.CenterHorizontally }, parts) : Row({ ...mid, horizontalArrangement: Arrangement.spacedBy(3) }, parts)); };
 const linesOf = (text, size, room) => Math.ceil(text.length * 0.56 * size / room + 0.1);
 const wordSize = (word, room, most) => [34, 28, 20, 17, 15].find(s => s <= most && word.length * 0.64 * s <= room) ?? 13;
-const mid = { verticalAlignment: Alignment.CenterVertically };
 
 widget = {
   initialState: { skip: 0 }, refreshMinutes: 720,
@@ -130,21 +133,21 @@ widget = {
   timeline(ctx) { return midnights(ctx.now); },
   render(ctx) {
     const W = ctx.width, H = ctx.height, f = ctx.size, E = W < 150 || H < 130 ? 16 : 20, room = W - 2 * E, place = placeOf(ctx), w = wordAt(place);
-    const wide = f === "wide", small = f === "small", high = !wide && !small, low = wide && H < 160, beside = room >= 300, c = !high && H < 180 ? 32 : 40;
+    const wide = f === "wide", small = f === "small", high = !wide && !small, low = wide && H < 160, beside = room >= 300, c = !high && H < 180 ? 32 : room < 130 ? 36 : 40;
     const next = disc("arrowRight", "Next word", action("next"), K.accent, K.onAccent, c), back = disc("arrowLeft", "Previous word", action("back"), K.box, K.ink, c);
     const root = (...parts) => Surface({ color: K.ground, contentColor: K.ink }, Column(M.fillMaxSize().padding(E), parts));
     if (low) return Surface({ color: K.ground, contentColor: K.ink }, Row(M.fillMaxSize().padding({ horizontal: E }), { ...mid, horizontalArrangement: Arrangement.spacedBy(10) },
-      tag(w, 48, 40, 15), Column(M.weight(1), { verticalArrangement: Arrangement.spacedBy(4) }, say(w[1], wordSize(w[1], room - 116 - (beside ? 50 : 0), 20), Bold, K.ink), say(w[2], 13, Normal, K.soft)), beside ? back : null, next));
+      tag(w, 64, 40, 15), Column(M.weight(1), { verticalArrangement: Arrangement.spacedBy(4) }, say(w[1], wordSize(w[1], room - 132 - (beside ? 50 : 0), 20), Bold, K.ink), say(w[2], 13, Normal, K.soft)), beside ? back : null, next));
     // The head: the tag, the word and the English. Beside each other from 300 of room, else one under the other.
-    const wordRoom = beside ? room - 64 - 24 - c - (wide ? c + 8 : 0) : room, size = wordSize(w[1], wordRoom, f === "large" ? 34 : 28), ms = size < 20 || room < 150 ? (W < 150 || c < 40 ? 13 : 15) : c < 40 ? 13 : 17, ml = Math.min(2, linesOf(w[2], ms, wordRoom));
-    const names = [say(w[1], size, Bold, K.ink), Spacer(M.height(c < 40 ? 2 : 4)), say(w[2], ms, Medium, K.soft, M, { maxLines: 2 })], forms = high && H >= 480 && W >= 170 ? w[5] : null, formed = forms ? [Spacer(M.height(6)), say(forms, 15, Normal, K.soft, M, { maxLines: 2 })] : null;
-    const nameH = size * 1.2 + 4 + ml * ms * 1.3 + (forms ? 6 + 19.5 * linesOf(forms, 15, wordRoom) : 0), gap = c < 40 ? 4 : 8;
+    const wordRoom = beside ? room - 64 - 24 - c - (wide ? c + 8 : 0) : room, size = wordSize(w[1], wordRoom, f === "large" ? 34 : 28), ms = size < 20 || room < 150 ? (W < 150 || c < 36 ? 13 : 15) : c < 36 ? 13 : 17, ml = Math.min(2, linesOf(w[2], ms, wordRoom));
+    const names = [say(w[1], size, Bold, K.ink), Spacer(M.height(c < 36 ? 2 : 4)), say(w[2], ms, Medium, K.soft, M, { maxLines: 2 })], forms = high && H >= 480 && W >= 170 ? w[5] : null, formed = forms ? [Spacer(M.height(6)), say(forms, 15, Normal, K.soft, M, { maxLines: 2 })] : null;
+    const nameH = size * 1.2 + 4 + ml * ms * 1.3 + (forms ? 6 + 19.5 * linesOf(forms, 15, wordRoom) : 0), gap = c < 36 ? 4 : 8;
     const head = beside ? Row(M.fillMaxWidth(), { verticalAlignment: Alignment.Top, horizontalArrangement: Arrangement.spacedBy(12) }, tag(w, 64, 56, 20), Column(M.weight(1), names, formed), wide ? Row(M, { horizontalArrangement: Arrangement.spacedBy(8) }, back, next) : back)
-      : Column(M.fillMaxWidth(), Row(M.fillMaxWidth(), { ...mid, horizontalArrangement: Arrangement.spacedBy(8) }, tag(w, 52, c, ms), Spacer(M.weight(1)), small ? null : back, high ? null : next), Spacer(M.height(gap)), names, formed);
+      : Column(M.fillMaxWidth(), Row(M.fillMaxWidth(), { ...mid, horizontalArrangement: Arrangement.spacedBy(8) }, tag(w, room < 130 ? 54 : 66, c, room < 130 ? 13 : ms), Spacer(M.weight(1)), small ? null : back, high ? null : next), Spacer(M.height(gap)), names, formed);
     const headH = beside ? Math.max(56, nameH) : c + gap + nameH, footH = high ? 12 + 44 : 0, foot = high ? [Spacer(M.height(12)), pill("Next word", action("next"), K.accent, K.onAccent, M.fillMaxWidth(), 44)] : null;
     const rest = H - 2 * E - headH - footH;
     // The sentence: in a box where the box has room, else on the ground. Its English comes where both fit.
-    const boxed = !small && W >= 170 && c === 40 && rest >= 36 + 19.5 * linesOf(w[3], 15, room - 28), inner = boxed ? room - 28 : room, ss = room < 150 || c < 40 ? 13 : 15, l1 = linesOf(w[3], ss, inner), l2 = linesOf(w[4], ss, inner), pad = boxed ? 24 : 0, g = c < 40 ? 6 : 12;
+    const boxed = !small && W >= 170 && c >= 36 && rest >= 36 + 19.5 * linesOf(w[3], 15, room - 28), inner = boxed ? room - 28 : room, ss = room < 150 || c < 36 ? 13 : 15, l1 = linesOf(w[3], ss, inner), l2 = linesOf(w[4], ss, inner), pad = boxed ? 24 : 0, g = c < 36 ? 6 : 12;
     const one = g + pad + l1 * ss * 1.3, both = one + 6 + l2 * ss * 1.3, full = rest >= both, part = rest >= one;
     const texts = [say(w[3], ss, SemiBold, K.ink, M, { maxLines: 5 }), full ? [Spacer(M.height(6)), say(w[4], ss, Normal, K.soft, M, { maxLines: 5 })] : null];
     // The earlier words, in tall and large, in the room that is left.
