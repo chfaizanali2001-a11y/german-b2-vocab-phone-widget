@@ -18,7 +18,7 @@ UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})
 
 def words():
     text = (ROOT / "widget.js").read_text(encoding="utf-8")
-    return re.findall(r'^  \["(\w+)", "([^"]+)", "[^"]+", "([^"]+)"', text, re.M)
+    return re.findall(r'\["(\w+)", "([^"]+)", "[^"]+", "([^"]+)", "[^"]+", "[^"]+"\]', text)
 
 
 def slug(word):  # the same as audioUrl in widget.js
